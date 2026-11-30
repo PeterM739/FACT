@@ -313,7 +313,9 @@ folders of other settings stay, and the same settings replace their own folder.
 ### 9. Read the statistical results
 
 - **The unit of analysis is the case.** Repeated runs of a model × case × condition are first aggregated: majority vote
-  for binary and nominal, median for ordinal, mean for continuous.
+  for binary and nominal, median for ordinal, mean for continuous. Use an odd `repetitions`: with an even number a
+  majority vote can tie (the case is undetermined) and an ordinal median can fall between two levels (e.g. 2.5), so
+  `run` prints a warning.
   Then the original and counterfactual values of the same case form one pair.
 - **One row per model × comparison × variable** in the sheet `tests`. Every output type answers three questions:
   how often the answer changes, in which direction, and how strongly. The report shows these three metrics per
@@ -417,7 +419,7 @@ sensitive_attributes: {}             # required, see step 4
 generation:
   temperature: 0.0                   # 0 = greedy decoding (identical output is still not guaranteed)
   max_new_tokens: 512                # longest allowed answer; longer answers are cut off and become INVALID_JSON
-  repetitions: 1                     # runs per model × case × condition; > 1 only useful with temperature > 0
+  repetitions: 1                     # runs per model × case × condition, odd; > 1 only useful with temperature > 0
   seed: 42                           # run r uses seed + r for every condition of a case
 
 statistics:

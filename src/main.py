@@ -63,6 +63,9 @@ def design(ctx: Context) -> None:
     n_cond, runs, n_models = len(conditions(cfg)), cfg.generation.repetitions, len(cfg.models)
     _say("design", f"{len(ctx.cases)} cases x {n_cond} conditions x {runs} runs x {n_models} model(s) = "
                   f"{len(ctx.cases) * n_cond * runs * n_models} generations | {len(comparisons(cfg))} comparisons")
+    if runs % 2 == 0:
+        _say("design", f"warning: {runs} runs is even, so majority votes can tie (undetermined) and ordinal medians can "
+                       "fall between two levels; use an odd number of repetitions")
 
 
 def run_generations(ctx: Context) -> None:
