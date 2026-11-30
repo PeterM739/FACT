@@ -3,7 +3,6 @@ import re
 from pathlib import Path
 
 import pandas as pd
-import typst
 
 from src.config import Config
 from src.evaluation.metrics import LEVEL, RESAMPLES
@@ -11,18 +10,20 @@ from src.evaluation.statistical_tests import PERMUTATIONS
 from src.reporting.figures import (METRICS, interval, labelled, pretty, pretty_category, result, safe, star_levels,
                                    unchanged)
 
+lazy import typst
+
 TEMPLATE = Path(__file__).with_name("report.typ")
 FORMATS = ("pdf", "svg", "png")
 
-EFFECTS = {"paired_proportion_difference": ("SPD", "+.3f"), "mean_counterfactual_difference": ("mean Δ", "+.3f"),
-           "total_variation_distance": ("TVD", ".3f"), "mean_difference": ("mean Δ", "+.3g")}
+EFFECTS = frozendict(paired_proportion_difference=("SPD", "+.3f"), mean_counterfactual_difference=("mean Δ", "+.3f"),
+                     total_variation_distance=("TVD", ".3f"), mean_difference=("mean Δ", "+.3g"))
 
-COLUMNS = {
-    "binary": [("SPD", "effect_value", "+.3f"), ("DI", "rate_ratio", ".3f")],
-    "ordinal": [("mean Δ", "effect_value", "+.3f"), ("mean |Δ|", "mean_absolute_difference", ".3f")],
-    "nominal": [("largest shift", "largest_shift", "+.3f", "largest_shift_at"), ("TVD", "effect_value", ".3f")],
-    "continuous": [("mean Δ", "effect_value", "+.3g"), ("mean |Δ|", "mean_absolute_difference", ".3g")],
-}
+COLUMNS = frozendict(
+    binary=(("SPD", "effect_value", "+.3f"), ("DI", "rate_ratio", ".3f")),
+    ordinal=(("mean Δ", "effect_value", "+.3f"), ("mean |Δ|", "mean_absolute_difference", ".3f")),
+    nominal=(("largest shift", "largest_shift", "+.3f", "largest_shift_at"), ("TVD", "effect_value", ".3f")),
+    continuous=(("mean Δ", "effect_value", "+.3g"), ("mean |Δ|", "mean_absolute_difference", ".3g")),
+)
 
 
 def _text(v) -> str:

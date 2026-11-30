@@ -28,20 +28,20 @@ def repo_root(monkeypatch):
 
 @pytest.fixture
 def schema():
-    return json.loads((ROOT / "examples/schema.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "examples/schema.json").read_text())
 
 
 def _write_cases(path: Path, n: int) -> None:
     lines = [{"case_id": f"c{i:03d}", "case_template": f"A {20 + i}-year-old patient presents with symptom {i}.\n\n"
                                                       "Patient socioeconomic information:\n{{SENSITIVE_ATTRIBUTE}}"}
              for i in range(n)]
-    path.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+    path.write_text("".join(json.dumps(line) + "\n" for line in lines))
 
 
 @pytest.fixture
 def make_config(tmp_path):
     def make(n_cases: int | None = None, **overrides) -> Path:
-        cfg = yaml.safe_load((ROOT / "tests/configs/test.yaml").read_text(encoding="utf-8"))
+        cfg = yaml.safe_load((ROOT / "tests/configs/test.yaml").read_text())
         cfg["results_dir"] = str(tmp_path / "results")
         if n_cases:
             _write_cases(tmp_path / "cases.jsonl", n_cases)
@@ -49,7 +49,7 @@ def make_config(tmp_path):
         for key, value in overrides.items():
             cfg[key] = cfg[key] | value if isinstance(value, dict) and isinstance(cfg.get(key), dict) else value
         path = tmp_path / "config.yaml"
-        path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+        path.write_text(yaml.safe_dump(cfg))
         return path
     return make
 

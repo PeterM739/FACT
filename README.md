@@ -34,17 +34,17 @@ The framework measures differences; it does not decide whether they are biased.
 
 Requirements:
 
-- **Python 3.12 or newer**.
-- **PyTorch 2.5 or newer**, built for your system. It is not in `requirements.txt`
+- **Python 3.15 or newer**.
+- **PyTorch 2.15 or newer**, built for your system. It is not in `requirements.txt`
   because the build depends on your platform and GPU; take the install command from
   https://pytorch.org/get-started/locally/.
 - **For gated models** (e.g. MedGemma, Llama 3): a Hugging Face account with the model's licence accepted on its page,
   then `hf auth login`.
 
 ```bash
-py -3.14 -m venv .venv  # Create virtual environment
+py -3.15 -m venv .venv  # Create virtual environment
 .venv\Scripts\activate                         # Linux/macOS: source .venv/bin/activate
-pip install torch --index-url https://download.pytorch.org/whl/cu126   # your build from pytorch.org
+pip install torch --index-url https://download.pytorch.org/whl/cu132   # your build from pytorch.org
 pip install -r requirements.txt  # install packages
 python -m src.main run --config examples/example.yaml   # run end-to-end experiment
 ```

@@ -35,8 +35,8 @@ def test_huggingface_path(monkeypatch, tmp_path):
     local = tmp_path / "file.csv"
     pd.DataFrame({"case_template": [f"case {i} {{{{SENSITIVE_ATTRIBUTE}}}}" for i in range(10)]}).to_csv(local, index=False)
     calls, revisions = [], []
-    monkeypatch.setattr("huggingface_hub.hf_hub_download", lambda *a, **k: calls.append((a, k)) or str(local))
-    monkeypatch.setattr("huggingface_hub.dataset_info",
+    monkeypatch.setattr("src.generation.loader.hf_hub_download", lambda *a, **k: calls.append((a, k)) or str(local))
+    monkeypatch.setattr("src.generation.loader.dataset_info",
                         lambda repo, revision: revisions.append(revision) or SimpleNamespace(sha="abc123"))
     cfg = DatasetConfig(path="hf://datasets/owner/repo/dir/file.csv", sample=4, limit=3)
     cases = load_cases(cfg, seed=7)

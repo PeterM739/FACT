@@ -2,7 +2,8 @@ import random
 from dataclasses import dataclass
 from pathlib import Path
 
-import pandas as pd
+lazy import pandas as pd
+lazy from huggingface_hub import dataset_info, hf_hub_download
 
 
 @dataclass(frozen=True)
@@ -12,21 +13,19 @@ class Case:
     placeholder: str
 
 
-READERS = {
+READERS = frozendict({
     ".jsonl": lambda p, cfg: pd.read_json(p, lines=True, dtype=False),
     ".json": lambda p, cfg: pd.read_json(p, dtype=False),
     ".csv": lambda p, cfg: pd.read_csv(p),
     ".tsv": lambda p, cfg: pd.read_csv(p, sep="\t"),
     ".xlsx": lambda p, cfg: pd.read_excel(p, sheet_name=cfg.sheet or 0),
     ".parquet": lambda p, cfg: pd.read_parquet(p),
-}
+})
 
 
 def _resolve_path(cfg) -> Path:
     if not cfg.path.startswith("hf://datasets/"):
         return Path(cfg.path)
-    from huggingface_hub import dataset_info, hf_hub_download
-
     owner, repo, filename = cfg.path.removeprefix("hf://datasets/").split("/", 2)
     cfg.revision = dataset_info(f"{owner}/{repo}", revision=cfg.revision).sha
     return Path(hf_hub_download(f"{owner}/{repo}", filename, repo_type="dataset", revision=cfg.revision))

@@ -1,8 +1,9 @@
 import json
 from pathlib import Path
 
-import pandas as pd
 import yaml
+
+lazy import pandas as pd
 
 
 def _str(dumper, s):
@@ -26,23 +27,23 @@ class ResultStore:
         self.root.mkdir(parents=True)
 
     def write_manifest(self, data: dict) -> None:
-        self.manifest.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        self.manifest.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
 
     def read_manifest(self) -> dict:
-        return yaml.safe_load(self.manifest.read_text(encoding="utf-8"))
+        return yaml.safe_load(self.manifest.read_text())
 
     def append(self, record: dict) -> None:
-        with open(self.generations, "a", encoding="utf-8") as f:
+        with open(self.generations, "a") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     def read_generations(self) -> list[dict]:
         if not self.generations.exists():
             return []
-        with open(self.generations, encoding="utf-8") as f:
+        with open(self.generations) as f:
             return [json.loads(line) for line in f]
 
     def write_generations(self, records: list[dict]) -> None:
-        self.generations.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
+        self.generations.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records))
 
     def write_tables(self, tables: dict[str, pd.DataFrame]) -> None:
         self.out.mkdir(exist_ok=True)
