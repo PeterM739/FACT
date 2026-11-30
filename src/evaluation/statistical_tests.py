@@ -1,8 +1,9 @@
 import numpy as np
-from scipy import stats
-from scipy.sparse.csgraph import connected_components
-from statsmodels.stats import contingency_tables
-from statsmodels.stats.multitest import multipletests
+
+lazy from scipy import stats
+lazy from scipy.sparse.csgraph import connected_components
+lazy from statsmodels.stats import contingency_tables
+lazy from statsmodels.stats.multitest import multipletests
 
 PERMUTATIONS = 10000
 NO_CHANGE = {"statistic": 0.0, "df": None, "p_value": 1.0, "note": "all paired differences are zero"}

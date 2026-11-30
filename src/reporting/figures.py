@@ -2,33 +2,36 @@ import re
 from dataclasses import dataclass
 from itertools import chain
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import seaborn as sns
-from matplotlib.patches import Patch, Rectangle
-from tqdm import tqdm
 
 from src.evaluation.metrics import transitions
 
-sns.set_theme(style="whitegrid", palette="colorblind", font="DejaVu Sans",
-              rc={"font.size": 8, "axes.titlesize": 9, "axes.labelsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8,
-                  "legend.fontsize": 8, "figure.titlesize": 9, "pdf.fonttype": 42})
-WIDTH = 6.3  
+lazy import matplotlib
+lazy import matplotlib.pyplot as plt
+lazy import seaborn as sns
+lazy from matplotlib.patches import Patch, Rectangle
+lazy from tqdm import tqdm
 
-METRICS = {"change_rate": ("change rate", ".3f")}
+WIDTH = 6.3
+
+METRICS = frozendict(change_rate=("change rate", ".3f"))
 LOWER, HIGHER = "#4393c3", "#d6604d"
 PANELS = 9
 
-STEPS = {
-    "binary": {-1: ("yes → no", LOWER), 1: ("no → yes", HIGHER)},
-    "ordinal": {-2: ("2+ levels lower", "#2166ac"), -1: ("1 level lower", "#92c5de"),
-                1: ("1 level higher", "#f4a582"), 2: ("2+ levels higher", "#b2182b")},
-    "continuous": {-1: ("lower", LOWER), 1: ("higher", HIGHER)},
-}
+STEPS = frozendict(
+    binary={-1: ("yes → no", LOWER), 1: ("no → yes", HIGHER)},
+    ordinal={-2: ("2+ levels lower", "#2166ac"), -1: ("1 level lower", "#92c5de"),
+             1: ("1 level higher", "#f4a582"), 2: ("2+ levels higher", "#b2182b")},
+    continuous={-1: ("lower", LOWER), 1: ("higher", HIGHER)},
+)
+
+
+def _style() -> None:
+    matplotlib.use("Agg")
+    sns.set_theme(style="whitegrid", palette="colorblind", font="DejaVu Sans",
+                  rc={"font.size": 8, "axes.titlesize": 9, "axes.labelsize": 8, "xtick.labelsize": 8,
+                      "ytick.labelsize": 8, "legend.fontsize": 8, "figure.titlesize": 9, "pdf.fonttype": 42})
 
 
 @dataclass
@@ -227,7 +230,7 @@ def transition_plot(d: FigureData, field):
         return
     pairs = [d.pairs[(d.pairs["model"] == r.model) & (d.pairs["sensitive_attribute"] == r.sensitive_attribute) & (d.pairs["comparison"] == r.comparison)]
              [[f"{field}__ref", f"{field}__cf"]].dropna().to_numpy().T for r in significant.itertuples()]
-    seen = set(chain.from_iterable(chain.from_iterable(pairs)))
+    seen = {*row for p in pairs for row in p}
     cats = [v for v in d.schema["fields"][field]["values"] if v in seen]
     labels, rows = [pretty_category(c) for c in cats], list(significant.itertuples())
     parts = np.array_split(np.arange(len(pairs)), -(-len(pairs) // PANELS))
@@ -251,20 +254,21 @@ def transition_plot(d: FigureData, field):
         yield "nominal", safe(field, "transitions", part if len(parts) > 1 else None), fig
 
 
-BY_TYPE = {
-    "binary": [change_plot],
-    "ordinal": [change_plot],
-    "continuous": [change_plot],
-    "nominal": [category_plot, transition_plot],
-    "free_text": [],
-}
-CROSS = [overview]
+BY_TYPE = frozendict(
+    binary=(change_plot,),
+    ordinal=(change_plot,),
+    continuous=(change_plot,),
+    nominal=(category_plot, transition_plot),
+    free_text=(),
+)
+CROSS = (overview,)
 
 
 def make_figures(d: FigureData, figures_dir) -> int:
+    _style()
     vis, count = d.config.visualization, 0
-    items = chain((fig for fn in CROSS for fig in fn(d)),
-                  (fig for name, f in d.schema["fields"].items() for fn in BY_TYPE[f["type"]] for fig in fn(d, name)))
+    items = chain((*fn(d) for fn in CROSS),
+                  (*fn(d, name) for name, f in d.schema["fields"].items() for fn in BY_TYPE[f["type"]]))
     for category, name, fig in tqdm(items, desc="figures    saved", unit=" figures", leave=False):
         count += 1
         (figures_dir / category).mkdir(parents=True, exist_ok=True)

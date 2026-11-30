@@ -75,8 +75,8 @@ def analyze_continuous(ref, cf, var, seed) -> dict:
             **paired_t(d)}
 
 
-ANALYZERS = {"binary": analyze_binary, "ordinal": analyze_ordinal, "nominal": analyze_nominal,
-             "continuous": analyze_continuous}
+ANALYZERS = frozendict(binary=analyze_binary, ordinal=analyze_ordinal, nominal=analyze_nominal,
+                       continuous=analyze_continuous)
 RESULT_COLUMNS = ["metric", "metric_value", "metric_ci_lower", "metric_ci_upper", "effect_size", "effect_value",
                   "effect_ci_lower", "effect_ci_upper", "test", "statistic", "df", "p_value", "note"]
 

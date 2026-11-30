@@ -36,7 +36,7 @@ class SensitiveAttribute(Strict):
         if RESERVED_CONDITIONS & set(self.values):
             raise ValueError(f"value names {sorted(RESERVED_CONDITIONS)} are reserved")
         known = set(self.values) | {"original"}
-        used = {self.reference} | {v for pair in (self.comparisons if isinstance(self.comparisons, list) else []) for v in pair}
+        used = {self.reference} | {*pair for pair in (self.comparisons if isinstance(self.comparisons, list) else [])}
         if used - known:
             raise ValueError(f"unknown sensitive attribute values: {sorted(used - known)}")
         return self
@@ -98,5 +98,5 @@ class Config(Strict):
 
 
 def load_config(path) -> Config:
-    with open(path, encoding="utf-8") as f:
+    with open(path) as f:
         return Config.model_validate(yaml.safe_load(f))

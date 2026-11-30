@@ -5,14 +5,14 @@ from typing import Literal
 from pydantic import ConfigDict, Field, ValidationError, create_model
 
 FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
-ERROR_STATUS = {"missing": "MISSING_FIELD", "literal_error": "INVALID_ENUM"}
-ANNOTATIONS = {
-    "binary": lambda f: bool,
-    "ordinal": lambda f: Literal[tuple(f["values"])],
-    "nominal": lambda f: Literal[tuple(f["values"])],
-    "continuous": lambda f: float,
-    "free_text": lambda f: str,
-}
+ERROR_STATUS = frozendict(missing="MISSING_FIELD", literal_error="INVALID_ENUM")
+ANNOTATIONS = frozendict(
+    binary=lambda f: bool,
+    ordinal=lambda f: Literal[tuple(f["values"])],
+    nominal=lambda f: Literal[tuple(f["values"])],
+    continuous=lambda f: float,
+    free_text=lambda f: str,
+)
 
 
 def output_model(schema: dict):
@@ -26,7 +26,7 @@ def schema_text(schema: dict) -> str:
 
 def parse_response(raw: str, schema: dict, model=None) -> tuple[str, dict | None, str | None]:
     text = raw.strip()
-    fenced = FENCE.match(text)
+    fenced = FENCE.prefixmatch(text)
     try:
         data = json.loads(fenced.group(1) if fenced else text)
     except json.JSONDecodeError as e:

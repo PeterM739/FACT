@@ -2,9 +2,10 @@ import warnings
 
 import numpy as np
 import pandas as pd
-from fairlearn.metrics import (MetricFrame, equal_opportunity_difference, equalized_odds_difference,
-                               false_positive_rate, selection_rate, true_positive_rate)
-from scipy import stats
+
+lazy from fairlearn.metrics import (MetricFrame, equal_opportunity_difference, equalized_odds_difference,
+                                    false_positive_rate, selection_rate, true_positive_rate)
+lazy from scipy import stats
 
 LEVEL, RESAMPLES = 0.95, 2000
 

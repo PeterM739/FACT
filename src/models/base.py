@@ -13,9 +13,9 @@ class ModelAdapter(ABC):
         pass
 
 
-MODELS = {
-    "transformers": "src.models.transformers_adapter:TransformersAdapter",
-}
+MODELS = frozendict(
+    transformers="src.models.transformers_adapter:TransformersAdapter",
+)
 
 
 def build_model(spec) -> ModelAdapter:

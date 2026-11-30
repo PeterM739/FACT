@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 
 import pandas as pd
 import pytest
@@ -9,10 +11,18 @@ from src.reporting.report import report_data
 from src.store import ResultStore
 
 EFFECT = {"urgency": 1, "specialist_referral": False, "recommended_care": "SELF_CARE"}
+HEAVY = ["torch", "transformers", "matplotlib", "seaborn", "scipy", "statsmodels", "sklearn", "fairlearn", "typst"]
 
 
 def _store(out) -> ResultStore:
     return ResultStore(out, Config.model_validate(ResultStore(out).read_manifest()["config"]).analysis)
+
+
+def test_cli_and_report_start_without_heavy_libraries():
+    """Lazy imports: a stage loads its libraries when it runs, not when the CLI or the report module is imported."""
+    code = f"import sys, src.main, src.reporting.report; print(sorted(set({HEAVY}) & set(sys.modules)))"
+    loaded = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
+    assert loaded.strip() == "[]"
 
 
 def test_end_to_end_with_small_model(make_config, run_dir, monkeypatch):
@@ -24,7 +34,7 @@ def test_end_to_end_with_small_model(make_config, run_dir, monkeypatch):
     manifest = store.read_manifest()
     assert not {"dataset", "models"} & set(manifest) and manifest["config"]["models"][0]["dtype"]
 
-    records = [json.loads(line) for line in (out / "generations.jsonl").read_text(encoding="utf-8").splitlines()]
+    records = [json.loads(line) for line in (out / "generations.jsonl").read_text().splitlines()]
     assert len(records) == 2 * 6
     assert all(isinstance(r["raw_response"], str) and r["status"] for r in records)
     sheets = pd.read_excel(store.results, sheet_name=None)
@@ -33,17 +43,17 @@ def test_end_to_end_with_small_model(make_config, run_dir, monkeypatch):
     assert "message" not in sheets["generations"]
 
     monkeypatch.setattr("src.generation.runner.build_model", lambda spec: pytest.fail("analysis must not call a model"))
-    before = (out / "manifest.yaml").read_text(encoding="utf-8")
+    before = (out / "manifest.yaml").read_text()
     main(["analyze", "--results", str(out), "--reparse"])
     main(["report", "--results", str(out)])
-    assert (out / "manifest.yaml").read_text(encoding="utf-8") == before
+    assert (out / "manifest.yaml").read_text() == before
     with pytest.raises(FileExistsError):
         ResultStore(out).create()
     assert store.report.read_bytes().startswith(b"%PDF")
 
 
 def test_prompt_without_schema_stops_before_the_run(make_config, tmp_path, monkeypatch):
-    (tmp_path / "user.txt").write_text("Case: {{CASE}}", encoding="utf-8")
+    (tmp_path / "user.txt").write_text("Case: {{CASE}}")
     monkeypatch.setattr("src.generation.runner.build_model", lambda spec: pytest.fail("no model may be loaded"))
     with pytest.raises(ValueError, match="SCHEMA"):
         main(["run", "--config", str(make_config(prompts={"user": str(tmp_path / "user.txt")}))])
@@ -107,7 +117,7 @@ def test_figures_follow_data_types_and_models(synthetic_run):
     assert data["significant"]["columns"] == ["output", "comparison", "effect", "adj. p"]
     tables = [o["table"] for o in outputs] + [data["significant"]]
     assert all([g["name"] for g in t["groups"]] == ["model-a", "model-b"] and "test" not in t["columns"] for t in tables)
-    cells = [c for t in tables for g in t["groups"] for row in g["rows"] for c in row]
+    cells = [*row for t in tables for g in t["groups"] for row in g["rows"]]
     assert "<0.001 ***" in cells and not any("%" in c for c in cells)
     assert "risk level" in data["unchanged"]
     assert data["statistics"]["stars"] == "* < 0.05, ** < 0.01, *** < 0.001"

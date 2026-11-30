@@ -8,19 +8,19 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from tqdm import tqdm
-
 from src.config import Config, load_config
-from src.evaluation.analyze import run_tests
-from src.evaluation.dataset import aggregate, analysis_dataset, encode, make_pairs, variables
-from src.generation.design import comparisons, conditions
-from src.generation.loader import load_cases
-from src.generation.parsing import output_model, parse_response
-from src.generation.prompts import check_prompts
-from src.generation.runner import generate_outputs
-from src.reporting.figures import FigureData, make_figures
-from src.reporting.report import write_report
 from src.store import ResultStore
+
+lazy from tqdm import tqdm
+lazy from src.evaluation.analyze import run_tests
+lazy from src.evaluation.dataset import aggregate, analysis_dataset, encode, make_pairs, variables
+lazy from src.generation.design import comparisons, conditions
+lazy from src.generation.loader import load_cases
+lazy from src.generation.parsing import output_model, parse_response
+lazy from src.generation.prompts import check_prompts
+lazy from src.generation.runner import generate_outputs
+lazy from src.reporting.figures import FigureData, make_figures
+lazy from src.reporting.report import write_report
 
 
 @dataclass
@@ -40,16 +40,16 @@ def _say(stage: str, message: str) -> None:
 
 
 def _packages() -> dict:
-    lines = Path("requirements.txt").read_text(encoding="utf-8").splitlines()
+    lines = Path("requirements.txt").read_text().splitlines()
     names = [line.split("==")[0] for line in lines if line and not line.startswith("-")]
     return {name: importlib.metadata.version(name) for name in names}
 
 
 def new_manifest(cfg: Config, experiment_id: str) -> dict:
-    prompts = {k: Path(getattr(cfg.prompts, k)).read_text(encoding="utf-8") for k in ("system", "user")}
+    prompts = {k: Path(getattr(cfg.prompts, k)).read_text() for k in ("system", "user")}
     return {"experiment_id": experiment_id, "created": datetime.now().isoformat(timespec="seconds"), "finished": None,
             "config": cfg.model_dump(mode="json", by_alias=True), "prompts": prompts,
-            "schema": json.loads(Path(cfg.schema_file).read_text(encoding="utf-8")),
+            "schema": json.loads(Path(cfg.schema_file).read_text()),
             "environment": {"python": platform.python_version(), "platform": platform.platform(), "packages": _packages()}}
 
 
@@ -122,11 +122,11 @@ def report(ctx: Context) -> None:
     _say("report", str(ctx.store.report))
 
 
-PIPELINES = {
-    "run": [design, run_generations, parse, analyze, figures, save, report],
-    "analyze": [load, parse, analyze, figures, save],
-    "report": [load, report],
-}
+PIPELINES = frozendict(
+    run=(design, run_generations, parse, analyze, figures, save, report),
+    analyze=(load, parse, analyze, figures, save),
+    report=(load, report),
+)
 
 
 def main(argv=None) -> None:
